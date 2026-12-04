@@ -4,6 +4,19 @@ import { i18n } from './JSForm.i18n.js';
 import { Logger } from './JSForm.Logger.js';
 
 /**
+ * Convierte un nombre de vista o carpeta (kebab-case, snake_case o simple) a PascalCase.
+ * @param {string} str
+ * @returns {string}
+ */
+function toPascalCase(str) {
+    return String(str || '')
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('');
+}
+
+/**
  * Main Application class responsible for rendering views and handling routing.
  * Follows a Single Page Application (SPA) architecture.
  */
@@ -400,6 +413,44 @@ export class Application {
     }
 
     /**
+     * Extrae la clase controlador desde un módulo ESM o desde el retorno de _controllerLoader.
+     * Prioriza PascalCase y mantiene retrocompatibilidad con el prefijo legado y export default.
+     * @private
+     */
+    static _extractControllerClass(moduleOrClass, viewName, allowAnyFunctionFallback = false) {
+        if (!moduleOrClass) return null;
+        if (typeof moduleOrClass === 'function') return moduleOrClass;
+        if (typeof moduleOrClass === 'object') {
+            const pascalPrefix = toPascalCase(viewName);
+            const legacyPrefix = viewName ? viewName.charAt(0).toUpperCase() + viewName.slice(1) : '';
+            return moduleOrClass[`${pascalPrefix}Controller`]
+                || (legacyPrefix ? moduleOrClass[`${legacyPrefix}Controller`] : null)
+                || moduleOrClass.default
+                || (allowAnyFunctionFallback ? Object.values(moduleOrClass).find(v => typeof v === 'function') : null)
+                || null;
+        }
+        return null;
+    }
+
+    /**
+     * Resuelve y registra un controlador desde el caché de rutas o desde _controllerLoader.
+     * @private
+     */
+    static async _resolveFromControllerLoader(viewName, abortSignal = null) {
+        let controllerClass = this._routes[viewName]?.ControllerClass;
+        if (!controllerClass && typeof this._controllerLoader === 'function') {
+            const loaded = await this._controllerLoader(viewName);
+            if (abortSignal?.aborted) return null;
+            const foundClass = this._extractControllerClass(loaded, viewName, true);
+            if (foundClass) {
+                this.register(viewName, foundClass);
+            }
+            controllerClass = this._routes[viewName]?.ControllerClass;
+        }
+        return controllerClass || null;
+    }
+
+    /**
      * Abre y navega a una vista por su nombre o path, ejecutando el pipeline de guards y resolviendo dinámicamente el controlador.
      * @param {string} viewOrPath - El nombre de la vista/formulario o path registrado (ej. 'Dashboard', '/facturacion').
      * @param {object} [parameters=null] - Parámetros opcionales a pasar al controlador.
@@ -448,42 +499,27 @@ export class Application {
             return null;
         }
 
-        let route = this._routes[to.form];
-        if ((!route || !route.ControllerClass) && typeof this._controllerLoader === 'function') {
-            const loaded = await this._controllerLoader(to.form);
-            if (context.abortSignal.aborted) return null;
-            if (loaded) {
-                if (typeof loaded === 'function') {
-                    this.register(to.form, loaded);
-                } else if (typeof loaded === 'object') {
-                    const classNamePrefix = to.form.charAt(0).toUpperCase() + to.form.slice(1);
-                    const foundClass = loaded[`${classNamePrefix}Controller`] || loaded.default || Object.values(loaded).find(v => typeof v === 'function');
-                    if (foundClass) {
-                        this.register(to.form, foundClass);
-                    }
-                }
-            }
-            route = this._routes[to.form];
-        }
+        const resolvedController = await this._resolveFromControllerLoader(to.form, context.abortSignal);
+        if (context.abortSignal.aborted) return null;
 
-        if (route && route.ControllerClass) {
-            return await this.run(to.form, route.ControllerClass, null, parameters, to, context);
+        if (resolvedController) {
+            return await this.run(to.form, resolvedController, null, parameters, to, context);
         }
 
         // Resolución dinámica por convención: /app/forms/[View]/[View].controller.js
         const base = (this.AppConfig.router?.basePath || '').replace(/\/+$/, '');
         const folderName = to.form;
         const fileName = to.form;
-        const classNamePrefix = folderName.charAt(0).toUpperCase() + folderName.slice(1);
+        const expectedClassName = `${toPascalCase(folderName)}Controller`;
         const modulePath = `${base}/app/forms/${folderName}/${fileName}.controller.js`;
 
         try {
             const module = await import(modulePath);
             if (context.abortSignal.aborted) return null;
 
-            const ControllerClass = module[`${classNamePrefix}Controller`];
+            const ControllerClass = this._extractControllerClass(module, folderName);
             if (!ControllerClass) {
-                throw new Error(`No se encontró la clase exportada '${classNamePrefix}Controller' en el módulo '${modulePath}'`);
+                throw new Error(`No se encontró la clase exportada '${expectedClassName}' en el módulo '${modulePath}'`);
             }
             return await this.run(to.form, ControllerClass, null, parameters, to, context);
         } catch (e) {
@@ -594,28 +630,14 @@ export class Application {
                 const base = (this.AppConfig.router?.basePath || '').replace(/\/+$/, '');
                 const folderName = to.form;
                 const fileName = to.form;
-                const classNamePrefix = folderName.charAt(0).toUpperCase() + folderName.slice(1);
 
                 try {
-                    let DynamicController = this._routes[to.form]?.ControllerClass;
-                    if (!DynamicController && typeof this._controllerLoader === 'function') {
-                        const loaded = await this._controllerLoader(to.form);
-                        if (loaded) {
-                            if (typeof loaded === 'function') {
-                                this.register(to.form, loaded);
-                            } else if (typeof loaded === 'object') {
-                                const found = loaded[`${classNamePrefix}Controller`] || loaded.default || Object.values(loaded).find(v => typeof v === 'function');
-                                if (found) this.register(to.form, found);
-                            }
-                        }
-                        DynamicController = this._routes[to.form]?.ControllerClass;
-                    }
+                    let DynamicController = await this._resolveFromControllerLoader(to.form);
 
                     if (!DynamicController) {
                         const modulePath = `${base}/app/forms/${folderName}/${fileName}.controller.js`;
                         const module = await import(modulePath);
-                        const className = `${classNamePrefix}Controller`;
-                        DynamicController = module[className];
+                        DynamicController = this._extractControllerClass(module, folderName);
                     }
 
                     if (DynamicController) {
@@ -628,26 +650,13 @@ export class Application {
 
                             const layoutFolderName = layoutConfig.view;
                             const layoutFileName = layoutConfig.view;
-                            const layoutClassNamePrefix = layoutFolderName.charAt(0).toUpperCase() + layoutFolderName.slice(1);
 
-                            let LayoutController = this._routes[layoutConfig.view]?.ControllerClass;
-                            if (!LayoutController && typeof this._controllerLoader === 'function') {
-                                const loadedLayout = await this._controllerLoader(layoutConfig.view);
-                                if (loadedLayout) {
-                                    if (typeof loadedLayout === 'function') {
-                                        this.register(layoutConfig.view, loadedLayout);
-                                    } else if (typeof loadedLayout === 'object') {
-                                        const found = loadedLayout[`${layoutClassNamePrefix}Controller`] || loadedLayout.default || Object.values(loadedLayout).find(v => typeof v === 'function');
-                                        if (found) this.register(layoutConfig.view, found);
-                                    }
-                                }
-                                LayoutController = this._routes[layoutConfig.view]?.ControllerClass;
-                            }
+                            let LayoutController = await this._resolveFromControllerLoader(layoutConfig.view);
 
                             if (!LayoutController) {
                                 const layoutPath = `${base}/app/forms/${layoutFolderName}/${layoutFileName}.controller.js`;
                                 const layoutModule = await import(layoutPath);
-                                LayoutController = layoutModule[`${layoutClassNamePrefix}Controller`];
+                                LayoutController = this._extractControllerClass(layoutModule, layoutFolderName);
                             }
 
                             if (LayoutController) {
@@ -700,7 +709,6 @@ export class Application {
                 // Convenciones: Layout 'main' -> app/forms/Main/main.controller.js
                 const folderName = layoutConfig.view;
                 const fileName = layoutConfig.view;
-                const classNamePrefix = folderName.charAt(0).toUpperCase() + folderName.slice(1);
 
                 try {
                     // Limpiar layout anterior si existe
@@ -708,25 +716,13 @@ export class Application {
                         this._currentLayoutController.onDestroy();
                     }
 
-                    let LayoutClass = this._routes[layoutConfig.view]?.ControllerClass;
-                    if (!LayoutClass && typeof this._controllerLoader === 'function') {
-                        const loaded = await this._controllerLoader(layoutConfig.view);
-                        if (loaded) {
-                            if (typeof loaded === 'function') {
-                                this.register(layoutConfig.view, loaded);
-                            } else if (typeof loaded === 'object') {
-                                const found = loaded[`${classNamePrefix}Controller`] || loaded.default || Object.values(loaded).find(v => typeof v === 'function');
-                                if (found) this.register(layoutConfig.view, found);
-                            }
-                        }
-                        LayoutClass = this._routes[layoutConfig.view]?.ControllerClass;
-                    }
+                    let LayoutClass = await this._resolveFromControllerLoader(layoutConfig.view);
 
                     if (!LayoutClass) {
                         const base = (this.AppConfig.router?.basePath || '').replace(/\/+$/, '');
                         const layoutPath = `${base}/app/forms/${folderName}/${fileName}.controller.js`;
                         const module = await import(layoutPath);
-                        LayoutClass = module[`${classNamePrefix}Controller`];
+                        LayoutClass = this._extractControllerClass(module, folderName);
                     }
                     
                     // Cargamos el Layout en el root (sin empujar al historial)
@@ -826,7 +822,7 @@ export class Application {
             if (route && route.title) {
                 document.title = `${route.title} - ${this.AppConfig.appName}`;
             } else {
-                const classNamePrefix = folderName.charAt(0).toUpperCase() + folderName.slice(1);
+                const classNamePrefix = toPascalCase(folderName);
                 document.title = `${classNamePrefix} - ${this.AppConfig.appName}`;
             }
 
