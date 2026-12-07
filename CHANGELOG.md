@@ -5,6 +5,17 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [1.3.16] - 2026-12-07
+
+### 🧩 Soporte `PascalCase` para Controladores y Diseñadores en `compiler.js` y `JSForm.Core.js`
+* **Conversión `PascalCase` para Nombres Compuestos (`toPascalCase`):**
+  * Los nombres de carpetas/vistas en `kebab-case` o `snake_case` (ej. `storefront-home`, `my_view`) ahora generan y resuelven clases `*Designer` y `*Controller` en `PascalCase` (`StorefrontHomeDesigner`, `StorefrontHomeController`), así como el `document.title` por defecto cuando la ruta no define `title`.
+  * En `compiler.js`, los getters por ID y el panel raíz aceptan caracteres alfanuméricos en mayúscula (`/-([a-zA-Z0-9])/g`), con `rootPanelLookup` para resolver `${propName}Panel` y fallback a `${baseName}Panel`.
+* **Resolución Unificada de Controladores (`JSForm.Core.js`):**
+  * Se extrajeron los helpers privados `_extractControllerClass()` y `_resolveFromControllerLoader()` para unificar la carga desde `_routes`, `setControllerLoader` e imports dinámicos en `open()`, `init()` y `run()`, manteniendo retrocompatibilidad con el prefijo anterior y `export default`.
+
+---
+
 ## [1.3.15] - 2026-11-02
 
 ### 🌐 Soporte para Subdirectorios Web (`basePath`) y Lazy-Loading Desacoplado (`setControllerLoader`) en `JSForm.Core.js`
