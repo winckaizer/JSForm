@@ -55,6 +55,26 @@ export class HttpClient {
         return this._request('PATCH', endpoint, data, options);
     }
 
+    /**
+     * Alias semántico para subida de archivos (FormData, Blob, File o ArrayBuffer).
+     * @param {string} endpoint - El endpoint o URL prefirmada de destino.
+     * @param {FormData|Blob|File|ArrayBuffer|ArrayBufferView} data - Carga binaria o multipart.
+     * @param {object} [options] - Opciones de la petición (incluyendo onUploadProgress, method, etc.).
+     */
+    static upload(endpoint, data, options = {}) {
+        const { method = 'POST', ...rest } = options;
+        return this._request(method, endpoint, data, rest);
+    }
+
+    /**
+     * Alias semántico para descarga binaria de archivos (por defecto responseType: 'blob').
+     * @param {string} endpoint - El endpoint de la API.
+     * @param {object} [options] - Opciones de la petición.
+     */
+    static download(endpoint, options = {}) {
+        return this._request('GET', endpoint, null, { responseType: 'blob', ...options });
+    }
+
     static _globalErrorHandler = null;
     static _validateResponse = null;
 
@@ -76,6 +96,214 @@ export class HttpClient {
     }
 
     /**
+     * Determina si la carga es una instancia de FormData.
+     * @private
+     */
+    static _isFormData(data) {
+        return typeof FormData !== 'undefined' && data instanceof FormData;
+    }
+
+    /**
+     * Determina si la carga es un cuerpo binario (Blob, File, ArrayBuffer o TypedArray).
+     * @private
+     */
+    static _isBinaryBody(data) {
+        if (!data) return false;
+        const isBlob = typeof Blob !== 'undefined' && data instanceof Blob;
+        const isBuffer = typeof ArrayBuffer !== 'undefined' && (data instanceof ArrayBuffer || ArrayBuffer.isView(data));
+        return isBlob || isBuffer;
+    }
+
+    /**
+     * Construye los headers finales respetando cargas FormData, binarias o JSON.
+     * @private
+     */
+    static _buildHeaders(apiConfigHeaders = {}, customHeaders = {}, data = null) {
+        if (this._isFormData(data)) {
+            const headers = { ...apiConfigHeaders, ...customHeaders };
+            delete headers['Content-Type'];
+            delete headers['content-type'];
+            return headers;
+        }
+
+        if (this._isBinaryBody(data)) {
+            const explicitContentType =
+                customHeaders?.['Content-Type'] ||
+                customHeaders?.['content-type'] ||
+                apiConfigHeaders?.['Content-Type'] ||
+                apiConfigHeaders?.['content-type'];
+
+            const headers = { ...apiConfigHeaders, ...customHeaders };
+            if (!explicitContentType) {
+                headers['Content-Type'] = data.type || 'application/octet-stream';
+            }
+            return headers;
+        }
+
+        return {
+            'Content-Type': 'application/json',
+            ...apiConfigHeaders,
+            ...customHeaders
+        };
+    }
+
+    /**
+     * Prepara el cuerpo de la petición sin serializar payloads binarios ni FormData.
+     * @private
+     */
+    static _serializeBody(data) {
+        if (data === null || data === undefined) return undefined;
+        if (this._isFormData(data) || this._isBinaryBody(data)) return data;
+        return JSON.stringify(data);
+    }
+
+    /**
+     * Extrae el nombre de archivo desde la cabecera Content-Disposition si está presente.
+     * @private
+     */
+    static _extractFilename(contentDisposition) {
+        if (!contentDisposition || typeof contentDisposition !== 'string') return null;
+
+        const utf8Match = contentDisposition.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')?([^;\r\n"]+)/i);
+        if (utf8Match && utf8Match[1]) {
+            const raw = utf8Match[1].trim().replace(/^["']|["']$/g, '');
+            try {
+                return decodeURIComponent(raw);
+            } catch (_) {
+                return raw;
+            }
+        }
+
+        const quotedMatch = contentDisposition.match(/filename\s*=\s*"([^"]+)"/i);
+        if (quotedMatch && quotedMatch[1]) {
+            return quotedMatch[1].trim();
+        }
+
+        const plainMatch = contentDisposition.match(/filename\s*=\s*([^;\r\n]+)/i);
+        if (plainMatch && plainMatch[1]) {
+            return plainMatch[1].trim();
+        }
+
+        return null;
+    }
+
+    /**
+     * Intenta parsear un texto como JSON; si está vacío devuelve null y si no es JSON devuelve el texto.
+     * @private
+     */
+    static _tryParseErrorPayload(text) {
+        if (!text) return null;
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            return text;
+        }
+    }
+
+    /**
+     * Ejecuta la petición mediante XMLHttpRequest para soportar progreso de subida (onUploadProgress).
+     * @private
+     */
+    static _sendWithXHR({ method, url, headers, body, timeout, responseType, credentials, onUploadProgress }) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open(method, url, true);
+            xhr.timeout = timeout;
+
+            if (credentials === 'include') {
+                xhr.withCredentials = true;
+            }
+
+            if (responseType === 'blob') {
+                xhr.responseType = 'blob';
+            } else if (responseType === 'arrayBuffer') {
+                xhr.responseType = 'arraybuffer';
+            } else {
+                xhr.responseType = 'text';
+            }
+
+            if (headers) {
+                Object.entries(headers).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null) {
+                        xhr.setRequestHeader(key, value);
+                    }
+                });
+            }
+
+            if (xhr.upload && typeof onUploadProgress === 'function') {
+                xhr.upload.onprogress = (event) => {
+                    const loaded = event.loaded || 0;
+                    const total = event.total || 0;
+                    const percent = event.lengthComputable && total > 0
+                        ? Math.round((loaded / total) * 100)
+                        : 0;
+                    onUploadProgress(percent, loaded, total, event);
+                };
+            }
+
+            xhr.onload = async () => {
+                const ok = xhr.status >= 200 && xhr.status < 300;
+                const responseLike = {
+                    ok,
+                    status: xhr.status,
+                    statusText: xhr.statusText,
+                    headers: {
+                        get: (name) => xhr.getResponseHeader(name)
+                    }
+                };
+
+                let responseData = null;
+                if (!ok) {
+                    if (xhr.responseType === 'blob' && xhr.response && typeof xhr.response.text === 'function') {
+                        const errText = await xhr.response.text().catch(() => '');
+                        responseData = this._tryParseErrorPayload(errText);
+                    } else if (xhr.responseType === 'arraybuffer' && xhr.response) {
+                        try {
+                            const errText = new TextDecoder().decode(xhr.response);
+                            responseData = this._tryParseErrorPayload(errText);
+                        } catch (_) {
+                            responseData = null;
+                        }
+                    } else {
+                        responseData = this._tryParseErrorPayload(xhr.responseText);
+                    }
+                } else if (responseType === 'blob') {
+                    const blob = xhr.response;
+                    const contentType = responseLike.headers.get('Content-Type') || '';
+                    const filename = this._extractFilename(responseLike.headers.get('Content-Disposition'));
+                    responseData = { blob, status: xhr.status, contentType, filename };
+                } else if (responseType === 'arrayBuffer') {
+                    responseData = xhr.response;
+                } else if (responseType === 'text') {
+                    responseData = xhr.responseText;
+                } else {
+                    try {
+                        responseData = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+                    } catch (_) {
+                        responseData = null;
+                    }
+                }
+
+                resolve({ response: responseLike, responseData });
+            };
+
+            xhr.onerror = () => reject(new Error('Network Error'));
+            xhr.ontimeout = () => {
+                const err = new Error(`Request timeout after ${timeout}ms`);
+                err.name = 'AbortError';
+                reject(err);
+            };
+            xhr.onabort = () => {
+                const err = new Error('Request aborted');
+                err.name = 'AbortError';
+                reject(err);
+            };
+
+            xhr.send(body !== undefined ? body : null);
+        });
+    }
+
+    /**
      * Método privado que gestiona toda la lógica de la petición.
      * @private
      */
@@ -91,6 +319,8 @@ export class HttpClient {
             forceLocalError = false,
             validateResponse: localValidator,
             errorHandler: localErrorHandler,
+            responseType = 'json',
+            onUploadProgress,
             ...fetchExtras 
         } = options;
 
@@ -126,37 +356,66 @@ export class HttpClient {
 
         try {
             // 3. Construir la petición
-            const url = `${apiConfig.baseUrl}${endpoint}`;
-            const headers = {
-                'Content-Type': 'application/json',
-                ...(apiConfig.headers || {}),
-                ...customHeaders
-            };
-            const fetchOptions = {
-                method,
-                headers,
-                signal: controller.signal,
-                ...fetchExtras // Permite pasar opciones extra como 'credentials', 'mode', etc.
-            };
-            if (data) {
-                fetchOptions.body = JSON.stringify(data);
+            const url = /^https?:\/\//i.test(endpoint) ? endpoint : `${apiConfig.baseUrl}${endpoint}`;
+            const headers = this._buildHeaders(apiConfig.headers || {}, customHeaders || {}, data);
+            const body = this._serializeBody(data);
+
+            let response;
+            let responseData;
+
+            if (typeof onUploadProgress === 'function' && typeof XMLHttpRequest !== 'undefined') {
+                clearTimeout(timeoutId);
+                ({ response, responseData } = await this._sendWithXHR({
+                    method,
+                    url,
+                    headers,
+                    body,
+                    timeout,
+                    responseType,
+                    credentials: fetchExtras.credentials,
+                    onUploadProgress
+                }));
+            } else {
+                const fetchOptions = {
+                    method,
+                    headers,
+                    signal: controller.signal,
+                    ...fetchExtras // Permite pasar opciones extra como 'credentials', 'mode', etc.
+                };
+                if (body !== undefined) {
+                    fetchOptions.body = body;
+                }
+
+                // 4. Realizar la petición fetch
+                response = await fetch(url, fetchOptions);
+                clearTimeout(timeoutId);
+
+                // 5. Procesar la respuesta según responseType y estado HTTP
+                if (!response.ok) {
+                    const errText = await response.text().catch(() => '');
+                    responseData = this._tryParseErrorPayload(errText);
+                } else if (responseType === 'blob') {
+                    const blob = await response.blob();
+                    const contentType = response.headers?.get?.('Content-Type') || '';
+                    const filename = this._extractFilename(response.headers?.get?.('Content-Disposition'));
+                    responseData = { blob, status: response.status, contentType, filename };
+                } else if (responseType === 'text') {
+                    responseData = await response.text();
+                } else if (responseType === 'arrayBuffer') {
+                    responseData = await response.arrayBuffer();
+                } else {
+                    responseData = await response.json().catch(() => null);
+                }
             }
 
-            // 4. Realizar la petición fetch
-            const response = await fetch(url, fetchOptions);
-            clearTimeout(timeoutId);
-
-            // 5. Procesar la respuesta
-            const responseData = await response.json().catch(() => null);
-
-            // 6. Validar respuesta de negocio si existe un validador configurado
+            // 6. Validar respuesta de negocio si existe un validador configurado (aplica a respuestas JSON)
             const responseValidator = localValidator 
                 || apiConfig.validateResponse 
                 || HttpClient._validateResponse 
                 || Config.api?.validateResponse;
 
             let businessError = null;
-            if (typeof responseValidator === 'function') {
+            if (responseType === 'json' && typeof responseValidator === 'function') {
                 businessError = responseValidator(responseData, response, { method, endpoint, apiKey, options });
             }
 
@@ -181,6 +440,7 @@ export class HttpClient {
                 throw err;
             }
         } catch (err) {
+            clearTimeout(timeoutId);
             // 7. Manejar errores (de red, timeout, HTTP o de negocio)
             const status = err.status || err.response?.status || 0;
             const data = err.data;

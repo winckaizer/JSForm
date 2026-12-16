@@ -386,6 +386,32 @@ HttpClient.get('/ping', {
 });
 ```
 
+#### Subida de Archivos (`FormData` / Binario), Descarga `Blob` y Progreso
+
+`HttpClient` detecta automáticamente `FormData`, `Blob`, `File`, `ArrayBuffer` y `TypedArray`, soporta `responseType` (`'json' | 'blob' | 'text' | 'arrayBuffer'`) y reportes de avance mediante `onUploadProgress`:
+
+```javascript
+// 1. Descarga binaria (PDF, Excel, imágenes) con extracción automática de filename
+const { blob, filename } = await HttpClient.download('/bookings/123/voucher');
+// o equivalente: HttpClient.get('/bookings/123/voucher', { responseType: 'blob' })
+
+// 2. Subida multipart con FormData y barra de progreso
+const formData = new FormData();
+formData.append('archivo', fileInput.files[0]);
+
+await HttpClient.upload('/media/upload', formData, {
+    onUploadProgress: (percent, loaded, total) => {
+        console.log(`Subiendo: ${percent}% (${loaded}/${total} bytes)`);
+    }
+});
+
+// 3. Subida binaria directa (ej. URL prefirmada S3/R2 por PUT)
+await HttpClient.put(presignedUrl, fileBlob, {
+    headers: { 'Content-Type': fileBlob.type },
+    onUploadProgress: (percent) => actualizarProgreso(percent)
+});
+```
+
 ### Navegación, Rutas Declarativas y Navigation Guards
 
 JSForm ofrece un sistema de enrutamiento desacoplado, catálogo declarativo de rutas con metadatos y protección global de navegación:

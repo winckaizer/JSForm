@@ -5,6 +5,22 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [1.3.17] - 2026-12-16
+
+### 📦 Soporte Binario, Multipart y Progreso de Carga en `JSForm.HttpClient.js` (`CCR-JSFORM-001`)
+* **Detección Automática de Cargas Binarias y `FormData`:**
+  * Si `data` es una instancia de `FormData`, se asigna directamente al cuerpo sin `JSON.stringify` y se omite `Content-Type` para que el navegador genere automáticamente el `boundary` multipart.
+  * Si `data` es `Blob` (incluyendo `File`), `ArrayBuffer` o `ArrayBufferView` (`Uint8Array`, etc.), se envían los bytes crudos conservando `customHeaders['Content-Type'] || data.type || 'application/octet-stream'`.
+  * Soporte transparente para URLs prefirmadas absolutas (`http://` / `https://`) sin anteponer `apiConfig.baseUrl`.
+* **Soporte de `options.responseType` (`'json' | 'blob' | 'text' | 'arrayBuffer'`):**
+  * Con `responseType: 'blob'`, lee la respuesta binaria y retorna `{ blob, status, contentType, filename }` extrayendo `filename` desde `Content-Disposition` (incluyendo RFC 5987 `filename*`).
+  * Ante errores HTTP (`!response.ok`) en cualquier `responseType`, intenta leer el cuerpo de error como texto y parsear JSON en `err.data` antes de invocar `globalErrorHandler` y el callback `error`.
+* **Progreso de Subida (`options.onUploadProgress`) y Alias Semánticos:**
+  * Cuando se provee `onUploadProgress(percent, loaded, total, event)`, utiliza `XMLHttpRequest` preservando `timeout`, `headers`, `credentials`, `beforeSend`, `success`, `error`, `complete` y `globalErrorHandler`.
+  * Nuevos métodos de conveniencia: `HttpClient.upload(endpoint, data, options)` y `HttpClient.download(endpoint, options)`.
+
+---
+
 ## [1.3.16] - 2026-12-07
 
 ### 🧩 Soporte `PascalCase` para Controladores y Diseñadores en `compiler.js` y `JSForm.Core.js`
