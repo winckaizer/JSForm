@@ -5,6 +5,15 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [1.3.18] - 2026-12-17
+
+### 🐧 Corrección de Imports Case-Sensitive para Linux / Docker (`JSForm.State.js`)
+* **Compatibilidad con Sistemas de Archivos Case-Sensitive:**
+  * Se corrigió la ruta de importación de `./JSForm.state.js` a `./JSForm.State.js` en `core/JSForm.i18n.js` y `core/JSForm.DataGridView.js`, coincidiendo exactamente con el nombre del archivo generado (`core/JSForm.State.js`).
+  * Resuelve fallos de resolución de módulos en `vite build` / Rollup al compilar dentro de contenedores Linux (`node:22-alpine`, pipelines CI/CD).
+
+---
+
 ## [1.3.17] - 2026-12-16
 
 ### 📦 Soporte Binario, Multipart y Progreso de Carga en `JSForm.HttpClient.js` (`CCR-JSFORM-001`)

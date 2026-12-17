@@ -1,6 +1,6 @@
 // File: core/JSForm.DataGridView.js
 import { i18n } from './JSForm.i18n.js';
-import { State } from './JSForm.state.js';
+import { State } from './JSForm.State.js';
 
 /**
  * JSForm.DataGridView
