@@ -77,6 +77,16 @@ export class HttpClient {
 
     static _globalErrorHandler = null;
     static _validateResponse = null;
+    static _rejectOnError = false;
+
+    /**
+     * Configura si las peticiones deben rechazar la promesa ante errores HTTP/red
+     * en lugar de retornar `null` (opt-in, por defecto `false` para retrocompatibilidad).
+     * @param {boolean} enabled
+     */
+    static setRejectOnError(enabled) {
+        HttpClient._rejectOnError = Boolean(enabled);
+    }
 
     /**
      * Registra un manejador global de errores en tiempo de ejecución.
@@ -321,6 +331,8 @@ export class HttpClient {
             errorHandler: localErrorHandler,
             responseType = 'json',
             onUploadProgress,
+            rejectOnError,
+            _retryCount = 0,
             ...fetchExtras 
         } = options;
 
@@ -443,10 +455,32 @@ export class HttpClient {
             clearTimeout(timeoutId);
             // 7. Manejar errores (de red, timeout, HTTP o de negocio)
             const status = err.status || err.response?.status || 0;
-            const data = err.data;
+            const errData = err.data;
             let handledGlobally = false;
 
-            const context = { method, endpoint, apiKey, options, response: err.response };
+            const shouldReject = rejectOnError
+                ?? apiConfig.rejectOnError
+                ?? HttpClient._rejectOnError
+                ?? Config.api?.rejectOnError
+                ?? false;
+
+            const context = {
+                method,
+                endpoint,
+                apiKey,
+                options,
+                response: err.response,
+                retryCount: _retryCount,
+                retry: (overrideOptions = {}) => this._request(method, endpoint, data, {
+                    ...options,
+                    ...overrideOptions,
+                    headers: {
+                        ...(options.headers || {}),
+                        ...(overrideOptions.headers || {})
+                    },
+                    _retryCount: _retryCount + 1
+                })
+            };
 
             // Resolver el manejador global (por orden: localErrorHandler -> apiConfig.errorHandler -> HttpClient._globalErrorHandler -> Config.api.globalErrorHandler)
             const globalHandler = localErrorHandler 
@@ -456,7 +490,11 @@ export class HttpClient {
 
             if (!skipGlobalError && typeof globalHandler === 'function') {
                 try {
-                    const result = globalHandler(err, status, data, context);
+                    const result = await globalHandler(err, status, errData, context);
+                    // Si el manejador asíncrono resolvió con un reintento exitoso ({ handled: true, data })
+                    if (result && typeof result === 'object' && result.handled === true && 'data' in result) {
+                        return result.data;
+                    }
                     // Si el manejador retorna true explícitamente, se considera consumido/resuelto
                     if (result === true) {
                         handledGlobally = true;
@@ -469,11 +507,15 @@ export class HttpClient {
             // Si no fue consumido globalmente, o si se especificó forceLocalError, invocar callback de error local
             if (typeof error === 'function') {
                 if (!handledGlobally || forceLocalError) {
-                    error(err, status, data, handledGlobally);
+                    error(err, status, errData, handledGlobally);
                 }
-            } else if (!handledGlobally && !skipGlobalError) {
+            } else if (!handledGlobally && !skipGlobalError && !shouldReject) {
                 // Fallback a la consola si nadie lo manejó
                 console.error(`[HttpClient Error] [${method} ${endpoint}] Status: ${status}`, err);
+            }
+
+            if (shouldReject) {
+                throw err;
             }
 
             return null;

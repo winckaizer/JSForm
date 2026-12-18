@@ -5,6 +5,23 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.2.0] - 2026-12-18
+
+### 🎨 Menú Contextual Flotante, Dark Mode en `DataGridView` e Interceptores Async en `HttpClient`
+* **Menú Contextual Flotante en Portal (`DataGridView.openContextMenu` / `grid.openContextMenu`):**
+  * Nueva API nativa para abrir menús de acciones por fila en un portal directo en `document.body` (`position: fixed`), evitando recortes por `overflow` del contenedor o del cuerpo desplazable de la tabla.
+  * Incluye *flip* vertical automático cuando se aproxima al borde inferior del viewport, clamping horizontal y cierre automático ante clic externo, `Escape`, `scroll` o `resize` (con limpieza vía `AbortController` y cierre automático en `grid.destroy()`).
+  * Cuando `height: 'auto'`, `.jsform-grid-container` aplica la clase `.jsform-grid-auto-height` (`overflow: visible` preservando los `border-radius` de toolbar/footer).
+* **Compatibilidad Total con Dark Mode (`JSForm.DataGridView.css`):**
+  * Reemplazado `#eaeef3` en `.jsform-grid-table th.sortable:hover` por `var(--jsform-grid-row-hover-bg, #eaeef3)`.
+  * Reemplazado `#cbd5e1` en `.jsform-grid-page-btn:hover:not(:disabled)` por `var(--jsform-grid-border-hover-color, var(--jsform-grid-border-color, #cbd5e1))`.
+  * Nuevas variables CSS para tematizar el menú contextual (`--jsform-grid-menu-bg`, `--jsform-grid-menu-shadow`, `--jsform-grid-danger`, `--jsform-grid-danger-hover-bg`) que heredan de las variables base del grid.
+* **Soporte `rejectOnError` e Interceptores `async` en `JSForm.HttpClient.js`:**
+  * Nueva opción opt-in `rejectOnError: true` (por petición, en `jsform.config.js` o vía `HttpClient.setRejectOnError(true)`), permitiendo capturar errores HTTP/red con `try/catch` en capas `async/await` sin romper la retrocompatibilidad (`false` por defecto retorna `null`).
+  * `globalErrorHandler` ahora soporta funciones `async` y recibe `context.retry(overrideOptions)` y `context.retryCount`; retornar `{ handled: true, data }` resuelve transparentemente la petición original (ideal para refresco automático de JWT y reintento único ante HTTP 401).
+
+---
+
 ## [2.1.1] - 2026-12-18
 
 ### 📖 Documentación en `README.md`

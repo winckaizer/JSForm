@@ -5,6 +5,7 @@
 :root {
     --jsform-grid-bg: #ffffff;
     --jsform-grid-border-color: #e5e7eb;
+    --jsform-grid-border-hover-color: #cbd5e1;
     --jsform-grid-header-bg: #f9fafb;
     --jsform-grid-header-color: #374151;
     --jsform-grid-row-even-bg: #fdfdfd;
@@ -17,6 +18,10 @@
     --jsform-grid-primary-hover: #1d4ed8;
     --jsform-grid-radius: 8px;
     --jsform-grid-overlay-bg: rgba(255, 255, 255, 0.8);
+    --jsform-grid-menu-bg: var(--jsform-grid-bg);
+    --jsform-grid-menu-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+    --jsform-grid-danger: #dc2626;
+    --jsform-grid-danger-hover-bg: rgba(220, 38, 38, 0.1);
 }
 
 /* Contenedor Principal */
@@ -33,6 +38,25 @@
     flex-direction: column;
     overflow: hidden;
     margin-bottom: 20px;
+}
+
+/* Cuando height === 'auto', evitamos recorte vertical innecesario manteniendo bordes redondeados */
+.jsform-grid-container.jsform-grid-auto-height {
+    overflow: visible;
+}
+
+.jsform-grid-container.jsform-grid-auto-height .jsform-grid-toolbar {
+    border-top-left-radius: var(--jsform-grid-radius);
+    border-top-right-radius: var(--jsform-grid-radius);
+}
+
+.jsform-grid-container.jsform-grid-auto-height .jsform-grid-footer {
+    border-bottom-left-radius: var(--jsform-grid-radius);
+    border-bottom-right-radius: var(--jsform-grid-radius);
+}
+
+.jsform-grid-container.jsform-grid-auto-height .jsform-grid-body-wrapper {
+    overflow-y: visible;
 }
 
 .jsform-grid-container * {
@@ -143,7 +167,7 @@
 }
 
 .jsform-grid-table th.sortable:hover {
-    background-color: #eaeef3;
+    background-color: var(--jsform-grid-row-hover-bg, #eaeef3);
 }
 
 .jsform-grid-sort-icon {
@@ -233,7 +257,7 @@
 
 .jsform-grid-page-btn:hover:not(:disabled) {
     background-color: var(--jsform-grid-row-hover-bg);
-    border-color: #cbd5e1;
+    border-color: var(--jsform-grid-border-hover-color, var(--jsform-grid-border-color, #cbd5e1));
 }
 
 .jsform-grid-page-btn.active {
@@ -303,4 +327,73 @@
     font-weight: 500;
     color: var(--jsform-grid-text-color, #1f2937);
 }
+
+/* ==========================================================================
+   Menú Contextual Flotante (Portal en document.body)
+   ========================================================================== */
+.jsform-grid-context-menu {
+    position: fixed;
+    z-index: 9999;
+    min-width: 170px;
+    max-width: 280px;
+    background-color: var(--jsform-grid-menu-bg, var(--jsform-grid-bg, #ffffff));
+    color: var(--jsform-grid-text-color, #1f2937);
+    border: 1px solid var(--jsform-grid-border-color, #e5e7eb);
+    border-radius: var(--jsform-grid-radius, 8px);
+    box-shadow: var(--jsform-grid-menu-shadow, 0 10px 25px -5px rgba(0, 0, 0, 0.15));
+    padding: 4px;
+    font-family: inherit;
+    font-size: 0.9em;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+.jsform-grid-context-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    border-radius: calc(var(--jsform-grid-radius, 8px) - 2px);
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+    box-sizing: border-box;
+}
+
+.jsform-grid-context-item:hover:not(:disabled) {
+    background-color: var(--jsform-grid-row-hover-bg, #f3f4f6);
+}
+
+.jsform-grid-context-item.danger {
+    color: var(--jsform-grid-danger, #dc2626);
+}
+
+.jsform-grid-context-item.danger:hover:not(:disabled) {
+    background-color: var(--jsform-grid-danger-hover-bg, rgba(220, 38, 38, 0.1));
+}
+
+.jsform-grid-context-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.jsform-grid-context-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    flex-shrink: 0;
+}
+
+.jsform-grid-context-divider {
+    height: 1px;
+    margin: 4px 6px;
+    background-color: var(--jsform-grid-border-color, #e5e7eb);
+}
+
 

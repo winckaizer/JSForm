@@ -233,6 +233,9 @@ export class DataGridView {
         // Contenedor principal
         this.container = document.createElement('div');
         this.container.className = 'jsform-grid-container';
+        if (!this.options.height || this.options.height === 'auto') {
+            this.container.classList.add('jsform-grid-auto-height');
+        }
 
         // 1. Barra de Herramientas Superior (Buscador)
         if (this.options.searching) {
@@ -848,9 +851,157 @@ export class DataGridView {
     }
 
     /**
+     * Cierra cualquier menú contextual flotante abierto por DataGridView.
+     */
+    static closeContextMenu() {
+        if (DataGridView._activeContextMenuCleanup) {
+            DataGridView._activeContextMenuCleanup();
+            DataGridView._activeContextMenuCleanup = null;
+        }
+    }
+
+    /**
+     * Abre un menú contextual flotante en portal sobre `document.body` (`position: fixed`),
+     * evitando recortes por `overflow` del contenedor o del cuerpo desplazable de la tabla.
+     * Calcula automáticamente el flip vertical si se aproxima al borde inferior del viewport
+     * y cierra automáticamente en `scroll`, `resize`, `Escape` o clic externo.
+     *
+     * @param {HTMLElement} anchorEl - Botón o elemento ancla desde donde se abre el menú.
+     * @param {Array<object>} items - Lista de acciones: `[{ label, icon?, danger?, disabled?, divider?, onClick }]`.
+     * @param {object} [options={}] - `{ align: 'right' | 'left', offset: 4, className?: string }`.
+     * @returns {{ element: HTMLElement, close: Function } | null}
+     */
+    static openContextMenu(anchorEl, items = [], options = {}) {
+        DataGridView.closeContextMenu();
+        if (!anchorEl || !Array.isArray(items) || items.length === 0) return null;
+
+        const { align = 'right', offset = 4, className = '' } = options;
+        const menu = document.createElement('div');
+        menu.className = className ? `jsform-grid-context-menu ${className}` : 'jsform-grid-context-menu';
+        menu.setAttribute('role', 'menu');
+
+        const abortController = new AbortController();
+        const { signal } = abortController;
+
+        const close = () => {
+            abortController.abort();
+            if (typeof menu.remove === 'function') {
+                menu.remove();
+            } else if (menu.parentNode) {
+                menu.parentNode.removeChild(menu);
+            }
+            if (DataGridView._activeContextMenuCleanup === close) {
+                DataGridView._activeContextMenuCleanup = null;
+            }
+        };
+
+        items.forEach((item) => {
+            if (!item) return;
+            if (item.divider) {
+                const div = document.createElement('div');
+                div.className = 'jsform-grid-context-divider';
+                div.setAttribute('role', 'separator');
+                menu.appendChild(div);
+                return;
+            }
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = item.danger ? 'jsform-grid-context-item danger' : 'jsform-grid-context-item';
+            btn.setAttribute('role', 'menuitem');
+            if (item.disabled) btn.disabled = true;
+
+            if (item.icon) {
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'jsform-grid-context-icon';
+                iconSpan.innerHTML = item.icon;
+                btn.appendChild(iconSpan);
+            }
+
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = item.label || '';
+            btn.appendChild(labelSpan);
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (item.disabled) return;
+                close();
+                if (typeof item.onClick === 'function') {
+                    item.onClick(e);
+                }
+            }, { signal });
+
+            menu.appendChild(btn);
+        });
+
+        // Posicionar inicialmente invisible para medir dimensiones reales y calcular flip vertical
+        menu.style.visibility = 'hidden';
+        menu.style.top = '0px';
+        menu.style.left = '0px';
+        document.body.appendChild(menu);
+
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        const vw = window.innerWidth || document.documentElement?.clientWidth || 1024;
+        const vh = window.innerHeight || document.documentElement?.clientHeight || 768;
+        const margin = 8;
+
+        // Flip vertical automático si desborda el borde inferior
+        let top = anchorRect.bottom + offset;
+        if (top + menuRect.height + margin > vh && anchorRect.top - menuRect.height - offset >= margin) {
+            top = anchorRect.top - menuRect.height - offset;
+        }
+        top = Math.max(margin, Math.min(top, vh - menuRect.height - margin));
+
+        // Alineación y clamping horizontal
+        let left = align === 'left' ? anchorRect.left : (anchorRect.right - menuRect.width);
+        left = Math.max(margin, Math.min(left, vw - menuRect.width - margin));
+
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.visibility = 'visible';
+
+        DataGridView._activeContextMenuCleanup = close;
+
+        // Listeners globales de cierre automático (diferidos al siguiente tick para no cerrar en el mismo clic que abre)
+        setTimeout(() => {
+            if (signal.aborted) return;
+            document.addEventListener('pointerdown', (e) => {
+                if (!menu.contains(e.target) && !anchorEl.contains(e.target)) {
+                    close();
+                }
+            }, { capture: true, signal });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') close();
+            }, { signal });
+
+            window.addEventListener('scroll', close, { capture: true, signal });
+            window.addEventListener('resize', close, { signal });
+        }, 0);
+
+        return { element: menu, close };
+    }
+
+    /**
+     * Alias de instancia para abrir el menú contextual flotante.
+     */
+    openContextMenu(anchorEl, items = [], options = {}) {
+        return DataGridView.openContextMenu(anchorEl, items, options);
+    }
+
+    /**
+     * Alias de instancia para cerrar el menú contextual flotante activo.
+     */
+    closeContextMenu() {
+        DataGridView.closeContextMenu();
+    }
+
+    /**
      * Destruye la tabla y limpia el DOM para liberar memoria en SPAs.
      */
     destroy() {
+        DataGridView.closeContextMenu();
         if (typeof this.langUnsubscribe === 'function') {
             this.langUnsubscribe();
             this.langUnsubscribe = null;
