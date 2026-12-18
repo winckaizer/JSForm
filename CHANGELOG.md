@@ -5,6 +5,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.1.1] - 2026-12-18
+
+### 📖 Documentación en `README.md`
+* **Visibilidad de `UserControl` y Arquitectura v2:**
+  * Se actualizaron las secciones de *Características*, *Instalación* y *Estructura del Proyecto* en `README.md` para destacar `UserControl` (`app/controls/`), el modo `node_module` v2 y la configuración recomendada de `assets/css/main.css` preservando `custom-styles.css`.
+
+---
+
 ## [2.1.0] - 2026-12-18
 
 ### 🧩 Controles Reutilizables `UserControl` (`app/controls/`)

@@ -35,7 +35,9 @@ export class LoginController extends LoginDesigner {
 ## 🚀 Características
 
 *   **CLI Integrada**: Genera proyectos, módulos y componentes con un solo comando.
-*   **Auto-Scaffolding**: Crea la estructura de archivos (`.html`, `.designer.js`, `.controller.js`) automáticamente.
+*   **Auto-Scaffolding (`app/forms` y `app/controls`)**: Crea automáticamente la estructura de vistas (`.html`, `.designer.js`, `.controller.js`) y de **UserControls** reutilizables (`.html`, `.designer.js`, `.control.js`).
+*   **`UserControl` Reutilizables (estilo WinForms / React)**: Crea tus propios componentes compuestos en `app/controls/` con múltiples instancias aisladas en una misma pantalla, `props`, `state`, ciclo de vida (`onMount`, `onUpdate`, `onDestroy`), eventos hacia el padre (`emit`/`on`), caché de plantillas y montaje declarativo (`<div data-control="...">`).
+*   **Consumo como `node_module` (v2) + Modo Dual**: Instala el framework como dependencia estándar (`npm install jsform-cli`), verifica la versión activa (`npx jsform check`, `Application.version`) y ejecuta el compilador con `npx jsform watch` sin necesidad de mantener una carpeta `core/`.
 *   **Propiedades Vivas (Getters + Proxy Híbrido)**: Mapeo automático de elementos por ID con autocompletado en tu editor (IntelliSense) y soporte para elementos inyectados dinámicamente con JavaScript.
 *   **Auto-Binding de Eventos con Delegación**: Enlaza eventos del DOM a métodos del controlador por convención de nombres. Gracias a la delegación de eventos, funcionan siempre, incluso si los elementos se inyectan o reemplazan dinámicamente después.
     *   **Por ID:** `btnGuardar_click(e, el)` se enlaza a `<button id="btnGuardar">`.
@@ -65,12 +67,17 @@ npm install jsform-cli
 ```javascript
 // app/program.js
 import config from '../jsform.config.js';
-import { Application, HttpClient, State } from 'jsform-cli';
-import 'jsform-cli/styles/messagebox.css';
-import 'jsform-cli/styles/datagridview.css';
+import { Application, HttpClient, State, UserControl } from 'jsform-cli';
 
 await Application.init({ config });
 console.log('JSForm activo:', Application.version);
+```
+
+En `assets/css/main.css` (preservando la prioridad de tu `custom-styles.css`):
+```css
+@import 'jsform-cli/styles/messagebox.css';
+@import 'jsform-cli/styles/datagridview.css';
+@import './custom-styles.css';
 ```
 
 Comandos del CLI incluidos:
@@ -110,13 +117,15 @@ Un proyecto JSForm generado tiene la siguiente estructura:
 ```
 /
 ├── app/
-│   ├── forms/          # Aquí viven tus vistas/formularios
+│   ├── forms/          # Vistas/formularios completos (.html, .designer.js, .controller.js)
+│   ├── controls/       # UserControls reutilizables (.html, .designer.js, .control.js)
+│   ├── i18n/           # Diccionarios de internacionalización (es.json, en.json)
 │   └── services/       # Lógica de negocio, servicios de API, etc.
 ├── assets/
-│   ├── css/
+│   ├── css/            # main.css y custom-styles.css (tus estilos propios)
 │   ├── img/
-│   └── vendors/        # Para librerías de terceros
-├── core/               # El núcleo del framework (¡No modificar!)
+│   └── vendors/        # Librerías de terceros
+├── core/               # Solo en proyectos legacy v1 (en v2 el núcleo vive en node_modules/jsform-cli)
 ├── dist/               # La versión de producción se genera aquí
 ├── .gitignore
 ├── index.html          # Punto de entrada de la aplicación
