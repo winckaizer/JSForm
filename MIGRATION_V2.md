@@ -26,12 +26,17 @@ En **JSForm v2.0.0**, el framework evoluciona de una carpeta `core/` copiada en 
    ```javascript
    import config from '../jsform.config.js';
    import { Application } from 'jsform-cli';
-   import 'jsform-cli/styles/messagebox.css';
-   import 'jsform-cli/styles/datagridview.css';
 
    await Application.init({ config });
    ```
-3. **Reemplazar imports de `core/JSForm.*.js` por `'jsform-cli'`:**
+3. **Actualizar los estilos base en `assets/css/main.css` (preservando `custom-styles.css`):**
+   ```css
+   @import 'jsform-cli/styles/messagebox.css';
+   @import 'jsform-cli/styles/datagridview.css';
+   @import './custom-styles.css'; /* Se mantiene al final para sobreescribir estilos del framework */
+   ```
+   *(Así `assets/css/custom-styles.css` permanece intacto y siempre gana en el orden de cascada; además puedes eliminar las copias locales `assets/css/JSForm.MessageBox.css` y `assets/css/JSForm.DataGridView.css`.)*
+4. **Reemplazar imports de `core/JSForm.*.js` por `'jsform-cli'`:**
    * Antes:
      ```javascript
      import { HttpClient } from '../../core/JSForm.HttpClient.js';
@@ -42,7 +47,7 @@ En **JSForm v2.0.0**, el framework evoluciona de una carpeta `core/` copiada en 
      ```javascript
      import { HttpClient, State, MessageBox } from 'jsform-cli';
      ```
-4. **Actualizar el script `watch` en `package.json`:**
+5. **Actualizar el script `watch` en `package.json`:**
    ```json
    "scripts": {
      "dev": "concurrently \"npm:watch\" \"vite\"",
@@ -50,10 +55,9 @@ En **JSForm v2.0.0**, el framework evoluciona de una carpeta `core/` copiada en 
      "build": "vite build"
    }
    ```
-5. **Limpiar workarounds y carpeta `core/`:**
+6. **Limpiar workarounds y carpeta `core/`:**
    * Si tenías aliases temporales en `vite.config.js` para `./JSForm.state.js`, ya puedes eliminarlos.
-   * Si tenías `<link>` hacia `assets/css/JSForm.MessageBox.css` o `JSForm.DataGridView.css` en `index.html` y los importas desde `app/program.js`, elimina los `<link>` duplicados.
-   * Elimina la carpeta `core/` del proyecto y valida con `npm run build`.
+   * Elimina la carpeta `core/` del proyecto (y las copias locales `assets/css/JSForm.MessageBox.css` / `JSForm.DataGridView.css` si ya las importas desde `jsform-cli/styles/...`) y valida con `npm run build`.
 
 ---
 
@@ -73,31 +77,34 @@ Migrar este proyecto para consumir el framework JSForm directamente desde `node_
    - Ejecuta `npm install jsform-cli@^2.0.0` (asegurando que quede en `dependencies` de `package.json`).
    - Verifica la versión instalada con `npx jsform check`.
 
-2. **Actualizar `app/program.js` (inyección de configuración y estilos del framework):**
+2. **Actualizar `app/program.js` (inyección de configuración):**
    - Importa la configuración local: `import config from '../jsform.config.js';`
    - Cambia el import de `Application` (y cualquier otro módulo de `core/`) para importarlo desde `'jsform-cli'`.
    - Pasa la configuración al inicializar: `await Application.init({ config });`
-   - Si el proyecto usa `MessageBox` o `DataGridView`, importa sus estilos en `app/program.js`:
-     - `import 'jsform-cli/styles/messagebox.css';`
-     - `import 'jsform-cli/styles/datagridview.css';`
-     y retira los `<link>` o `@import` duplicados que apuntaban a `assets/css/JSForm.MessageBox.css` / `JSForm.DataGridView.css` si existen.
 
-3. **Actualizar todos los imports del proyecto:**
+3. **Actualizar `assets/css/main.css` (preservando la cascada de `custom-styles.css`):**
+   - Reemplaza `@import url('./JSForm.MessageBox.css');` por `@import 'jsform-cli/styles/messagebox.css';`
+   - Reemplaza `@import url('./JSForm.DataGridView.css');` por `@import 'jsform-cli/styles/datagridview.css';`
+   - **Mantén `@import url('./custom-styles.css');` al final** (y NO modifiques ni borres `assets/css/custom-styles.css`) para garantizar que los estilos propios del proyecto sigan sobreescribiendo los estilos base del framework.
+   - Si no existe `assets/css/main.css` y los estilos se cargaban por `<link>` o en `app/program.js`, importa `jsform-cli/styles/messagebox.css` y `jsform-cli/styles/datagridview.css` **antes** de `custom-styles.css`.
+   - Elimina las copias locales `assets/css/JSForm.MessageBox.css` y `assets/css/JSForm.DataGridView.css` si ya no se referencian.
+
+4. **Actualizar todos los imports del proyecto:**
    - Busca en `app/` todas las referencias a `core/JSForm.*.js` (ej. `../../core/JSForm.Core.js`, `../../core/JSForm.HttpClient.js`, `../../core/JSForm.State.js`, `../../core/JSForm.MessageBox.js`, `../../core/JSForm.DataGridView.js`, `../../core/JSForm.Control.js`, `../../core/JSForm.i18n.js`, `../../core/JSForm.Logger.js`).
    - Reemplázalas por imports limpios desde `'jsform-cli'` (ej. `import { HttpClient, State } from 'jsform-cli';`).
    - **No** modifiques la lógica interna de los controladores ni servicios.
 
-4. **Actualizar scripts en `package.json`:**
+5. **Actualizar scripts en `package.json`:**
    - Cambia `"watch": "node core/compiler.js"` por `"watch": "jsform watch"`.
    - Opcional: agrega `"jsform:check": "jsform check"` para consultar fácilmente si hay nuevas versiones del framework.
    - Si `chokidar` y `cheerio` solo se usaban para `core/compiler.js`, puedes removerlos de `devDependencies` (ahora vienen incluidos en `jsform-cli`).
 
-5. **Limpiar workarounds temporales y eliminar `core/`:**
+6. **Limpiar workarounds temporales y eliminar `core/`:**
    - Revisa `vite.config.js`: elimina aliases temporales de `./JSForm.state.js` si fueron agregados anteriormente.
    - Verifica con búsqueda global que no quede ninguna referencia a `core/` en el proyecto.
    - Elimina la carpeta `core/`.
 
-6. **Verificación obligatoria:**
+7. **Verificación obligatoria:**
    - Ejecuta `npm run build` (`vite build`) y confirma que compila sin errores ni warnings de resolución de módulos.
    - Ejecuta las pruebas existentes del proyecto (si aplica).
    - Confirma en consola que al iniciar se imprime `🚀 JSForm Application Core v2.x.x initialized.` y que `Application.version` / `window.__JSFORM_VERSION__` reportan la versión instalada.

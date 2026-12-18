@@ -5,6 +5,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.0.1] - 2026-12-18
+
+### 📝 Mejora en Guía y Prompt de Migración (`MIGRATION_V2.md`)
+* **Preservación de Cascada CSS (`custom-styles.css`):**
+  * Se actualizó `MIGRATION_V2.md` para importar `jsform-cli/styles/messagebox.css` y `jsform-cli/styles/datagridview.css` directamente desde `assets/css/main.css` antes de `@import './custom-styles.css';`, garantizando que los estilos personalizados de cada proyecto mantengan prioridad de cascada sobre los estilos base del framework.
+
+---
+
 ## [2.0.0] - 2026-12-18
 
 ### 🚀 Arquitectura Dual `node_module` (ESM) + Verificación de Versión (`v2.0.0`)
