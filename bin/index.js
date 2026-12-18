@@ -20,6 +20,7 @@ const fileRouting = {
     'jsform.version.js': 'core/JSForm.Version.js',
     'jsform.state.js': 'core/JSForm.State.js',
     'jsform.control.js': 'core/JSForm.Control.js',
+    'jsform.usercontrol.js': 'core/JSForm.UserControl.js',
     'jsform.config.js': 'jsform.config.js',
     'jsform.i18n.js': 'core/JSForm.i18n.js',
     'program.js': 'app/program.js',
@@ -61,7 +62,7 @@ if (command === 'init') {
     }
 
     // 3. Crear la estructura de carpetas estándar
-    const folders = ['core', 'app', 'app/forms', 'app/i18n', 'assets', 'assets/css', 'assets/img', 'assets/vendors', 'assets/errors'];
+    const folders = ['core', 'app', 'app/forms', 'app/controls', 'app/i18n', 'assets', 'assets/css', 'assets/img', 'assets/vendors', 'assets/errors'];
     folders.forEach(folder => {
         fs.mkdirSync(path.join(targetDir, folder), { recursive: true });
     });
@@ -225,6 +226,7 @@ else if (command === 'update') {
         'jsform.version.js',
         'jsform.state.js', 
         'jsform.control.js',
+        'jsform.usercontrol.js',
         'jsform.messagebox.js', // Añadido para futuras actualizaciones
         'jsform.messagebox.css', // Añadido para futuras actualizaciones
         'jsform.datagridview.js',

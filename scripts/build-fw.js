@@ -21,6 +21,7 @@ const filesToBundle = [
     'JSForm.Version.js',
     'JSForm.State.js',
     'JSForm.Control.js',
+    'JSForm.UserControl.js',
     'JSForm.config.js',
     'JSForm.i18n.js',
     'program.js',

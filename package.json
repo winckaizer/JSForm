@@ -1,6 +1,6 @@
 {
     "name": "jsform-cli",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "description": "JSForm: La arquitectura y productividad de Windows Forms, ahora en la web con Vanilla JS.",
     "main": "bin/index.js",
     "exports": {
@@ -9,6 +9,7 @@
         "./http": "./jsform-source/JSForm.HttpClient.js",
         "./state": "./jsform-source/JSForm.State.js",
         "./control": "./jsform-source/JSForm.Control.js",
+        "./usercontrol": "./jsform-source/JSForm.UserControl.js",
         "./messagebox": "./jsform-source/JSForm.MessageBox.js",
         "./datagridview": "./jsform-source/JSForm.DataGridView.js",
         "./i18n": "./jsform-source/JSForm.i18n.js",

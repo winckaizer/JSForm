@@ -3,6 +3,7 @@ import { Config, setConfig, hasCustomConfig } from './JSForm.ConfigStore.js';
 import { JSFORM_VERSION } from './JSForm.Version.js';
 import { i18n } from './JSForm.i18n.js';
 import { Logger } from './JSForm.Logger.js';
+import { UserControl } from './JSForm.UserControl.js';
 
 /**
  * Convierte un nombre de vista o carpeta (kebab-case, snake_case o simple) a PascalCase.
@@ -43,6 +44,32 @@ export class Application {
     // LAYOUTS: Referencias para manejar páginas maestras
     static _currentLayout = null;
     static _currentLayoutController = null;
+    static _activeControls = [];
+    static _activeLayoutControls = [];
+
+    /**
+     * Registra un UserControl para su montaje declarativo vía `<div data-control="Nombre">`.
+     * Alias conveniente de `UserControl.register(name, ControlClass)`.
+     */
+    static registerControl(name, ControlClass) {
+        UserControl.register(name, ControlClass);
+    }
+
+    /**
+     * Destruye una lista de UserControls activos liberando listeners y nodos DOM.
+     * @private
+     */
+    static _destroyControls(controlsList) {
+        if (!Array.isArray(controlsList)) return;
+        for (const ctrl of controlsList) {
+            try {
+                ctrl.destroy();
+            } catch (err) {
+                console.error('[JSForm] ❌ Error destruyendo UserControl:', err);
+            }
+        }
+        controlsList.length = 0;
+    }
     
     // MEJORA 3: Un mapa simple para saber qué controlador va con qué ruta (útil para el botón 'Atrás')
     static _routes = {};
@@ -807,9 +834,14 @@ export class Application {
 
         try {
             // MEJORA 1 (Destrucción): Si hay un controlador activo, le avisamos que va a morir
-            if (!isLayout && this._currentController && typeof this._currentController.onDestroy === 'function') {
-                this._currentController.onDestroy();
-                console.log(`[JSForm] 🧹 Cleaned up previous controller.`);
+            if (!isLayout) {
+                this._destroyControls(this._activeControls);
+                if (this._currentController && typeof this._currentController.onDestroy === 'function') {
+                    this._currentController.onDestroy();
+                    console.log(`[JSForm] 🧹 Cleaned up previous controller.`);
+                }
+            } else {
+                this._destroyControls(this._activeLayoutControls);
             }
 
             // 1. Resolve the target container
@@ -841,6 +873,18 @@ export class Application {
 
             // MEJORA i18n: Aplicar traducciones automáticamente
             i18n.apply(rootContainer);
+
+            // Montaje declarativo automático de UserControls (<div data-control="...">)
+            const mountedControls = await UserControl.mountAll(rootContainer);
+            if (navContext?.abortSignal?.aborted) {
+                this._destroyControls(mountedControls);
+                return null;
+            }
+            if (isLayout) {
+                this._activeLayoutControls = mountedControls;
+            } else {
+                this._activeControls = mountedControls;
+            }
 
             // 4. Update browser URL without reloading (History API)
             const route = resolvedRoute || this._resolveRoute(viewName, parameters);

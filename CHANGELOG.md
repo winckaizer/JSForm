@@ -5,6 +5,20 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.1.0] - 2026-12-18
+
+### 🧩 Controles Reutilizables `UserControl` (`app/controls/`)
+* **Nueva Clase Base `JSForm.UserControl.js` (exportada en `jsform-cli` y `jsform-cli/usercontrol`):**
+  * Permite crear componentes compuestos reutilizables (`.html` + `.designer.js` + `.control.js`) inspirados en `System.Windows.Forms.UserControl`, con soporte completo para **múltiples instancias simultáneas aisladas** en una misma pantalla.
+  * **Aislamiento de DOM y Eventos:** `this.ref(name)`, `this.query(selector)` y `autoBindEvents()` operan estrictamente sobre el árbol raíz `this.root` de cada instancia (soportando `data-ref`, `id`, `cls_*` y fase de captura para `blur`/`focus`), con limpieza automática de listeners mediante `AbortController` al invocar `destroy()`.
+  * **Props, Estado y Comunicación Hijo → Padre:** `this.props`, `this.state`, `setProps()`, `setState()`, ciclo de vida (`onMount`, `onUpdate`, `onDestroy`) y bus de eventos (`on`/`off`/`emit` con soporte automático para callbacks `props.on<Event>`).
+  * **Caché de Plantillas + Inline:** Carga `${basePath}/app/controls/<Nombre>/<Nombre>.html` con caché en memoria (1 único `fetch` para N instancias) y soporta `static template` inline (ideal para Vite `?raw`).
+  * **Montaje Declarativo Automático (`data-control`):** Registro con `UserControl.register(name, Clase)` o `Application.registerControl(name, Clase)` para montar `<div data-control="Nombre" data-props='{...}'></div>` automáticamente al cargar cualquier vista en `JSForm.Core.js`, con destrucción automática al navegar a otra vista.
+* **Auto-Scaffolding en `compiler.js` (`jsform watch`):**
+  * Ahora vigila también `app/controls/`, generando automáticamente `.html`, `.designer.js` (extiende `UserControl` con getters `this.ref(...)` y `Proxy` aislado) y `.control.js`.
+
+---
+
 ## [2.0.1] - 2026-12-18
 
 ### 📝 Mejora en Guía y Prompt de Migración (`MIGRATION_V2.md`)

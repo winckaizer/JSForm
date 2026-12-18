@@ -320,6 +320,57 @@ tarjeta.addClass('activo')
        .renderTo('contenedorCards');
 ```
 
+### UserControl (Componentes Reutilizables en `app/controls/`)
+
+Inspirado en `System.Windows.Forms.UserControl`, permite crear componentes reutilizables compuestos (`.html` + `.designer.js` + `.control.js`) con soporte para **múltiples instancias aisladas**, `props`, `state`, eventos hacia el padre y limpieza automática al destruirse.
+
+Al crear una carpeta en `app/controls/ProductCard/` mientras corre `npx jsform watch`, el compilador genera automáticamente:
+* `ProductCard.html` (usa `data-ref="btnComprar"` o `id="btnComprar"` sin riesgo de colisiones entre instancias)
+* `ProductCard.designer.js` (extiende `UserControl`, con getters aislados a `this.root`)
+* `ProductCard.control.js` (lógica con `onMount`, `onUpdate`, `onDestroy` y auto-binding de eventos)
+
+```javascript
+// app/controls/ProductCard/ProductCard.control.js
+import { ProductCardDesigner } from './ProductCard.designer.js';
+
+export class ProductCardControl extends ProductCardDesigner {
+    onMount() {
+        this.lblTitle.textContent = this.props.title;
+        this.lblPrice.textContent = `$${this.props.price}`;
+    }
+
+    // Auto-binding aislado a esta instancia (no colisiona con otras tarjetas)
+    btnComprar_click() {
+        this.emit('select', { id: this.props.id, title: this.props.title });
+    }
+}
+```
+
+#### Montaje imperativo (múltiples instancias con 1 solo fetch cacheado)
+```javascript
+import { ProductCardControl } from '../../controls/ProductCard/ProductCard.control.js';
+
+for (const item of productos) {
+    const card = new ProductCardControl(item);
+    card.on('select', (p) => console.log('Seleccionado:', p));
+    await card.mount(this.listaProductos, { append: true });
+}
+```
+
+#### Montaje declarativo en cualquier Form HTML
+```javascript
+// app/program.js
+import { Application } from 'jsform-cli';
+import { ProductCardControl } from './controls/ProductCard/ProductCard.control.js';
+
+Application.registerControl('ProductCard', ProductCardControl);
+```
+```html
+<!-- En cualquier vista .html -->
+<div data-control="ProductCard" data-props='{"id":1,"title":"Vuelo CCS-MAD","price":850}'></div>
+```
+Al navegar a otra vista, JSForm destruye automáticamente todos los `UserControl` montados y libera sus listeners del DOM mediante `AbortController`.
+
 ### HttpClient
 
 Un cliente para realizar peticiones a tus APIs de forma centralizada (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`). Soporta múltiples configuraciones de API desde `jsform.config.js`.
