@@ -1,16 +1,38 @@
 {
     "name": "jsform-cli",
-    "version": "1.3.18",
+    "version": "2.0.0",
     "description": "JSForm: La arquitectura y productividad de Windows Forms, ahora en la web con Vanilla JS.",
     "main": "bin/index.js",
+    "exports": {
+        ".": "./jsform-source/index.js",
+        "./core": "./jsform-source/JSForm.Core.js",
+        "./http": "./jsform-source/JSForm.HttpClient.js",
+        "./state": "./jsform-source/JSForm.State.js",
+        "./control": "./jsform-source/JSForm.Control.js",
+        "./messagebox": "./jsform-source/JSForm.MessageBox.js",
+        "./datagridview": "./jsform-source/JSForm.DataGridView.js",
+        "./i18n": "./jsform-source/JSForm.i18n.js",
+        "./logger": "./jsform-source/JSForm.Logger.js",
+        "./config": "./jsform-source/JSForm.ConfigStore.js",
+        "./version": "./jsform-source/JSForm.Version.js",
+        "./styles/messagebox.css": "./jsform-source/JSForm.MessageBox.css",
+        "./styles/datagridview.css": "./jsform-source/JSForm.DataGridView.css",
+        "./styles/main.css": "./jsform-source/template.main.css"
+    },
     "bin": {
         "jsform": "bin/index.js"
     },
     "files": [
         "bin",
+        "jsform-source",
         "README.md",
-        "license"
+        "MIGRATION_V2.md",
+        "LICENSE"
     ],
+    "dependencies": {
+        "cheerio": "^1.0.0-rc.12",
+        "chokidar": "^3.5.3"
+    },
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
         "build-fw": "node scripts/build-fw.js",

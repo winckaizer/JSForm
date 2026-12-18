@@ -1,5 +1,6 @@
 // core/JSForm.Core.js
-import Config from '../jsform.config.js';
+import { Config, setConfig, hasCustomConfig } from './JSForm.ConfigStore.js';
+import { JSFORM_VERSION } from './JSForm.Version.js';
 import { i18n } from './JSForm.i18n.js';
 import { Logger } from './JSForm.Logger.js';
 
@@ -22,8 +23,19 @@ function toPascalCase(str) {
  */
 export class Application {
     
+    static version = JSFORM_VERSION;
     static AppConfig = Config;
     static Logger = Logger;
+
+    /**
+     * Inyecta o actualiza la configuración global del framework en tiempo de ejecución.
+     * Recomendado al consumir JSForm como node_module.
+     * @param {object} userConfig - Objeto exportado desde jsform.config.js
+     * @returns {object} Configuración activa resultante
+     */
+    static configure(userConfig) {
+        return setConfig(userConfig);
+    }
     
     // MEJORA 1: Guardamos una referencia al controlador actual
     static _currentController = null;
@@ -288,9 +300,35 @@ export class Application {
 
     /**
      * Initializes the application and sets up browser history and bfcache listening.
+     * @param {object} [options] - Opcional: `{ config }` o el objeto de configuración directamente.
      */
-    static async init() {
-        // 0. Inicializar Logger y Sanitización de Seguridad de forma prioritaria (OWASP Top 10)
+    static async init(options = null) {
+        // 0. Aplicar configuración inyectada (v2 node_module) o cargar fallback legacy '../jsform.config.js'
+        if (options && typeof options === 'object') {
+            if (options.config && typeof options.config === 'object') {
+                setConfig(options.config);
+            } else if (options.router || options.api || options.appName || options.ui || options.security) {
+                setConfig(options);
+            }
+        }
+
+        if (!hasCustomConfig()) {
+            try {
+                const legacyConfigPath = '../jsform.config.js';
+                const legacyModule = await import(/* @vite-ignore */ legacyConfigPath);
+                if (legacyModule?.default) {
+                    setConfig(legacyModule.default);
+                }
+            } catch (_) {
+                // En modo node_module sin config explícito se usan los valores por defecto del ConfigStore
+            }
+        }
+
+        if (typeof window !== 'undefined') {
+            window.__JSFORM_VERSION__ = JSFORM_VERSION;
+        }
+
+        // 0.1 Inicializar Logger y Sanitización de Seguridad de forma prioritaria (OWASP Top 10)
         Logger.init(this.AppConfig);
 
         // MEJORA 2: Escuchamos cuando el usuario presiona "Atrás" o "Adelante" en el navegador
@@ -390,7 +428,7 @@ export class Application {
 
         // Inicializar el servicio de internacionalización
         await i18n.init();
-        console.log("🚀 JSForm Application Core initialized.");
+        console.log(`🚀 JSForm Application Core v${JSFORM_VERSION} initialized.`);
     }
 
     /**
@@ -941,4 +979,4 @@ export class Application {
     }
 }
 
-export { Logger };
+export { Logger };

@@ -55,7 +55,32 @@ export class LoginController extends LoginDesigner {
 
 ## 📦 Instalación
 
-Instala el CLI de forma global en tu sistema usando NPM.
+### Modo recomendado v2 (`node_module` en tu proyecto)
+Instala **JSForm** directamente como dependencia del proyecto (sin necesidad de mantener una carpeta `core/`):
+
+```bash
+npm install jsform-cli
+```
+
+```javascript
+// app/program.js
+import config from '../jsform.config.js';
+import { Application, HttpClient, State } from 'jsform-cli';
+import 'jsform-cli/styles/messagebox.css';
+import 'jsform-cli/styles/datagridview.css';
+
+await Application.init({ config });
+console.log('JSForm activo:', Application.version);
+```
+
+Comandos del CLI incluidos:
+* `npx jsform watch`: Inicia el compilador automático de vistas (`.designer.js`) en el proyecto actual.
+* `npx jsform check`: Verifica la versión activa del framework y comprueba si hay actualizaciones disponibles en npm.
+
+> ¿Ya tienes un proyecto con carpeta `core/`? Consulta la guía completa y el prompt automatizado en [MIGRATION_V2.md](./MIGRATION_V2.md).
+
+### Modo CLI Global (scaffolding y proyectos legacy)
+Instala el CLI de forma global en tu sistema usando NPM:
 
 ```bash
 npm install -g jsform-cli

@@ -6,9 +6,12 @@ import chokidar from 'chokidar';
 import * as cheerio from 'cheerio';
 
 // Resolve absolute paths for ES Modules compatibility
+// Soporta tanto ejecución legacy (node core/compiler.js) como node_module (jsform watch)
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const rootDir = path.join(__dirname, '..');
+const rootDir = process.env.JSFORM_PROJECT_ROOT
+    ? path.resolve(process.env.JSFORM_PROJECT_ROOT)
+    : (path.basename(__dirname) === 'core' ? path.join(__dirname, '..') : process.cwd());
 
 /**
  * Converts a view or folder name (e.g. 'storefront-home', 'my_view', 'login') to PascalCase.

@@ -1,5 +1,5 @@
 // File: core/JSForm.i18n.js
-import Config from '../jsform.config.js';
+import { Config } from './JSForm.ConfigStore.js';
 import { State } from './JSForm.State.js';
 
 /**
@@ -15,7 +15,7 @@ export class i18n {
      * @returns {Promise<void>}
      */
     static async init() {
-        const lang = State.get('jsform_lang') || Config.ui.defaultLanguage || 'es';
+        const lang = State.get('jsform_lang') || Config.ui?.defaultLanguage || 'es';
         await this.load(lang);
     }
 
@@ -29,7 +29,7 @@ export class i18n {
             return true; // El idioma ya está cargado.
         }
 
-        const path = Config.ui.i18n?.path || '/app/i18n';
+        const path = Config.ui?.i18n?.path || '/app/i18n';
         const url = `${path}/${lang}.json`;
 
         try {

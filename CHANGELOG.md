@@ -5,6 +5,24 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.0.0] - 2026-12-18
+
+### 🚀 Arquitectura Dual `node_module` (ESM) + Verificación de Versión (`v2.0.0`)
+* **Consumo Nativo como `node_module` (ESM):**
+  * Nuevo punto de entrada `jsform-source/index.js` y mapa `"exports"` en `package.json`, permitiendo importar directamente desde `'jsform-cli'` (`Application`, `HttpClient`, `State`, `Control`, `MessageBox`, `DataGridView`, `i18n`, `Logger`, `setConfig`, `JSFORM_VERSION`) así como las hojas de estilo (`jsform-cli/styles/messagebox.css`, `jsform-cli/styles/datagridview.css`).
+  * Desacoplamiento de `../jsform.config.js` mediante `JSForm.ConfigStore.js` (`setConfig`, `getConfig`, `Application.configure`, `Application.init({ config })`).
+  * **100% Retrocompatible (Modo Dual):** Los proyectos legacy que mantienen `core/` copiado y llaman `Application.init()` sin argumentos cargan automáticamente `../jsform.config.js` por fallback dinámico.
+  * Renombrado físico de `jsform-source/JSForm.state.js` a `jsform-source/JSForm.State.js` para consistencia estricta en sistemas Linux/Docker.
+* **Verificación de Versión en Runtime y CLI:**
+  * Nueva constante sincronizada automáticamente en `JSForm.Version.js` (`JSFORM_VERSION`), expuesta en `Application.version` y `window.__JSFORM_VERSION__`, con log en consola al iniciar (`🚀 JSForm Application Core vX.Y.Z initialized.`).
+  * Nuevo comando **`jsform check`** (`jsform status`): detecta el modo del proyecto (`node_module` vs `core/` legacy), muestra la versión activa y consulta la última publicada en npm.
+* **Compilador Centralizado en el CLI (`jsform watch`):**
+  * Nuevo comando **`jsform watch`** para ejecutar el generador de `.designer.js` directamente desde `node_modules` sin requerir `core/compiler.js` en el proyecto (`chokidar` y `cheerio` incluidos como dependencias de `jsform-cli`).
+* **Documentación de Migración:**
+  * Nueva guía `MIGRATION_V2.md` con instrucciones paso a paso y prompt listo para migrar proyectos activos.
+
+---
+
 ## [1.3.18] - 2026-12-17
 
 ### 🐧 Corrección de Imports Case-Sensitive para Linux / Docker (`JSForm.State.js`)

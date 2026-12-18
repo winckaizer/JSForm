@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const https = require('https');
 const { spawn } = require('child_process');
 
 // Capturamos el comando (init o update) y el nombre del proyecto
@@ -15,6 +16,8 @@ const fwFiles = require('./framework-files.json');
 const fileRouting = {
     'compiler.js': 'core/compiler.js',
     'jsform.core.js': 'core/JSForm.Core.js',
+    'jsform.configstore.js': 'core/JSForm.ConfigStore.js',
+    'jsform.version.js': 'core/JSForm.Version.js',
     'jsform.state.js': 'core/JSForm.State.js',
     'jsform.control.js': 'core/JSForm.Control.js',
     'jsform.config.js': 'jsform.config.js',
@@ -218,6 +221,8 @@ else if (command === 'update') {
     const safeToUpdate = [
         'compiler.js', 
         'jsform.core.js', 
+        'jsform.configstore.js',
+        'jsform.version.js',
         'jsform.state.js', 
         'jsform.control.js',
         'jsform.messagebox.js', // Añadido para futuras actualizaciones
@@ -266,6 +271,103 @@ else if (command === 'update') {
 }
 
 // ==========================================
+// COMANDO: jsform watch
+// Ejecuta el compilador de vistas sobre el proyecto actual sin requerir core/compiler.js
+// ==========================================
+else if (command === 'watch') {
+    const compilerPath = path.join(__dirname, '..', 'jsform-source', 'compiler.js');
+    if (!fs.existsSync(compilerPath)) {
+        console.error('❌ Error: No se encontró el compilador interno de JSForm.');
+        process.exit(1);
+    }
+
+    const child = spawn(process.execPath, [compilerPath], {
+        cwd: process.cwd(),
+        stdio: 'inherit',
+        env: {
+            ...process.env,
+            JSFORM_PROJECT_ROOT: process.cwd()
+        }
+    });
+
+    child.on('exit', (code) => {
+        process.exit(code ?? 0);
+    });
+}
+
+// ==========================================
+// COMANDO: jsform check / status
+// Verifica la versión activa del framework en el proyecto y compara con npm
+// ==========================================
+else if (command === 'check' || command === 'status') {
+    const targetDir = process.cwd();
+    const cliPkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    const cliVersion = cliPkg.version;
+
+    console.log(`\n🔎 JSForm Framework - Diagnóstico de Versión`);
+    console.log(`=============================================`);
+    console.log(`  CLI instalado:          v${cliVersion}`);
+
+    // 1. Detectar modo node_module (v2)
+    let projectMode = 'desconocido';
+    let projectVersion = null;
+    const localNodeModulesPkg = path.join(targetDir, 'node_modules', 'jsform-cli', 'package.json');
+    const localCoreVersionFile = path.join(targetDir, 'core', 'JSForm.Version.js');
+    const hasCoreDir = fs.existsSync(path.join(targetDir, 'core'));
+
+    if (fs.existsSync(localNodeModulesPkg)) {
+        const localPkg = JSON.parse(fs.readFileSync(localNodeModulesPkg, 'utf8'));
+        projectVersion = localPkg.version;
+        projectMode = hasCoreDir ? 'híbrido (node_module + core/)' : 'node_module (v2)';
+    } else if (hasCoreDir) {
+        projectMode = 'legacy (core/ copiado)';
+        if (fs.existsSync(localCoreVersionFile)) {
+            const verSrc = fs.readFileSync(localCoreVersionFile, 'utf8');
+            const m = verSrc.match(/JSFORM_VERSION\s*=\s*['"]([^'"]+)['"]/);
+            if (m) projectVersion = m[1];
+        }
+    }
+
+    console.log(`  Modo del proyecto:      ${projectMode}`);
+    console.log(`  Versión en proyecto:    ${projectVersion ? `v${projectVersion}` : 'No detectada (< 2.0.0 o sin core/JSForm.Version.js)'}`);
+
+    // 2. Consultar última versión disponible en npm (no bloqueante si no hay red)
+    const req = https.get('https://registry.npmjs.org/jsform-cli/latest', { timeout: 3000 }, (res) => {
+        let body = '';
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => {
+            try {
+                const latest = JSON.parse(body).version;
+                console.log(`  Última en npm:          v${latest}`);
+                const active = projectVersion || cliVersion;
+                if (latest && active !== latest) {
+                    console.log(`\n⬆️  Hay una actualización disponible (v${active} -> v${latest}).`);
+                    if (projectMode.startsWith('node_module')) {
+                        console.log(`   Actualiza con: npm install jsform-cli@latest`);
+                    } else {
+                        console.log(`   Actualiza el CLI con: npm install -g jsform-cli@latest && jsform update`);
+                        console.log(`   (O migra a modo node_module siguiendo MIGRATION_V2.md)`);
+                    }
+                } else if (latest) {
+                    console.log(`\n✅ Estás en la última versión disponible (v${latest}).`);
+                }
+            } catch (_) {
+                console.log(`  Última en npm:          No se pudo interpretar la respuesta del registro.`);
+            }
+            console.log('');
+        });
+    });
+
+    req.on('timeout', () => {
+        req.destroy();
+    });
+
+    req.on('error', () => {
+        console.log(`  Última en npm:          Sin conexión al registro npm (modo offline).\n`);
+    });
+}
+
+// ==========================================
 // COMANDO: jsform -v / --version
 // ==========================================
 else if (command === '-v' || command === '--version' || command === '-version') {
@@ -282,6 +384,8 @@ else {
     console.log('=================================');
     console.log('Comandos disponibles:');
     console.log('  jsform init <nombre>  -> Crea un proyecto nuevo con servidor local y auto-recarga');
-    console.log('  jsform update         -> Actualiza los archivos core del proyecto actual de forma segura');
+    console.log('  jsform watch          -> Inicia el compilador de vistas (.designer.js) en el proyecto actual');
+    console.log('  jsform check          -> Verifica la versión activa del framework y si hay actualizaciones en npm');
+    console.log('  jsform update         -> Actualiza los archivos core/ del proyecto legacy de forma segura');
     console.log('  jsform -v, --version  -> Muestra la versión del CLI instalada');
 }

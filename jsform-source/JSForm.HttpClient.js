@@ -1,5 +1,5 @@
 // File: core/JSForm.HttpClient.js
-import Config from '../jsform.config.js';
+import { Config } from './JSForm.ConfigStore.js';
 
 /**
  * Un cliente HTTP robusto para realizar peticiones a APIs.
