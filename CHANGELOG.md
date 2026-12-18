@@ -5,6 +5,20 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.3.0] - 2026-12-18
+
+### 💬 Soporte i18n, Dark Mode, Seguridad XSS y Accesibilidad en `JSForm.MessageBox`
+* **Internacionalización Nativa (`JSForm.i18n`):**
+  * `MessageBox.show()` y `MessageBox.prompt()` ahora resuelven automáticamente las etiquetas de botones mediante `_t()` con claves `messagebox.ok`, `messagebox.cancel`, `messagebox.yes` y `messagebox.no`, manteniendo sus fallbacks actuales si no hay diccionario cargado.
+  * Nuevo 5.º parámetro opcional `options = {}` en `MessageBox.show(title, message, buttons, icon, options)` con soporte para `labels` (override por llamada), `i18n` (claves personalizadas), `danger` (estilo destructivo `.jsform-btn-danger` en el botón principal), `allowHtml` (default `false`) y `closeOnBackdrop` (default `false`). También soportado en `MessageBox.prompt()`.
+* **Variables CSS Light / Dark Mode (`JSForm.MessageBox.css`):**
+  * Reemplazados todos los colores fijos por variables `--jsform-msgbox-*` (overlay, fondo, header/footer, bordes, texto, botones primario/secundario/peligro, input, radio y sombra) con defaults claros 100% retrocompatibles.
+* **Seguridad XSS y Accesibilidad:**
+  * Uso de `textContent` por defecto en `title` y `message` (solo `innerHTML` si `options.allowHtml === true`).
+  * Atributos ARIA (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`, `aria-describedby`), cierre con tecla `Escape` en `show()` y `prompt()` con limpieza de listeners, y `makeDraggable()` migrado a `addEventListener`/`removeEventListener` sin sobrescribir `document.onmousemove` ni `document.onmouseup`.
+
+---
+
 ## [2.2.0] - 2026-12-18
 
 ### 🎨 Menú Contextual Flotante, Dark Mode en `DataGridView` e Interceptores Async en `HttpClient`

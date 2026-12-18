@@ -1,6 +1,40 @@
 /* ==========================================================================
    Estilos por defecto para el componente JSForm.MessageBox
+   Variables CSS (--jsform-msgbox-*) para soporte nativo Light / Dark Mode
    ========================================================================== */
+
+:root {
+    --jsform-msgbox-overlay-bg: rgba(0, 0, 0, 0.5);
+    --jsform-msgbox-bg: #ffffff;
+    --jsform-msgbox-header-bg: #f7f7f7;
+    --jsform-msgbox-footer-bg: #f7f7f7;
+    --jsform-msgbox-border-color: #e5e5e5;
+    --jsform-msgbox-text-color: #212529;
+    --jsform-msgbox-text-muted: #495057;
+    --jsform-msgbox-radius: 8px;
+    --jsform-msgbox-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+
+    --jsform-msgbox-primary: #007bff;
+    --jsform-msgbox-primary-hover: #0056b3;
+    --jsform-msgbox-primary-text: #ffffff;
+
+    --jsform-msgbox-danger: #dc3545;
+    --jsform-msgbox-danger-hover: #b02a37;
+    --jsform-msgbox-danger-text: #ffffff;
+
+    --jsform-msgbox-secondary-bg: #ffffff;
+    --jsform-msgbox-secondary-hover-bg: #f0f0f0;
+    --jsform-msgbox-secondary-text: #495057;
+    --jsform-msgbox-secondary-border: #cccccc;
+    --jsform-msgbox-secondary-hover-border: #bbbbbb;
+
+    --jsform-msgbox-input-bg: #ffffff;
+    --jsform-msgbox-input-text: #212529;
+    --jsform-msgbox-input-border: #ced4da;
+    --jsform-msgbox-input-focus-border: #80bdff;
+    --jsform-msgbox-input-focus-ring: rgba(0, 123, 255, 0.25);
+    --jsform-msgbox-danger-ring: rgba(220, 53, 69, 0.25);
+}
 
 .jsform-messagebox-overlay {
     position: fixed;
@@ -10,7 +44,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--jsform-msgbox-overlay-bg, rgba(0, 0, 0, 0.5));
     display: flex;
     justify-content: center;
     align-items: center;
@@ -18,9 +52,11 @@
 }
 
 .jsform-messagebox-window {
-    background-color: #fff;
-    border-radius: 8px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    background-color: var(--jsform-msgbox-bg, #ffffff);
+    color: var(--jsform-msgbox-text-color, #212529);
+    border: 1px solid var(--jsform-msgbox-border-color, #e5e5e5);
+    border-radius: var(--jsform-msgbox-radius, 8px);
+    box-shadow: var(--jsform-msgbox-shadow, 0 5px 15px rgba(0, 0, 0, 0.3));
     min-width: 350px;
     max-width: 500px;
     display: flex;
@@ -29,9 +65,10 @@
 }
 
 .jsform-messagebox-header {
-    background-color: #f7f7f7;
+    background-color: var(--jsform-msgbox-header-bg, #f7f7f7);
+    color: var(--jsform-msgbox-text-color, #212529);
     padding: 12px 15px;
-    border-bottom: 1px solid #e5e5e5;
+    border-bottom: 1px solid var(--jsform-msgbox-border-color, #e5e5e5);
     font-weight: bold;
     cursor: move; /* Indica que se puede arrastrar */
     user-select: none;
@@ -43,6 +80,7 @@
     align-items: center;
     gap: 15px;
     line-height: 1.5;
+    color: var(--jsform-msgbox-text-color, #212529);
 }
 
 .jsform-messagebox-body p {
@@ -51,9 +89,9 @@
 }
 
 .jsform-messagebox-footer {
-    background-color: #f7f7f7;
+    background-color: var(--jsform-msgbox-footer-bg, #f7f7f7);
     padding: 10px 15px;
-    border-top: 1px solid #e5e5e5;
+    border-top: 1px solid var(--jsform-msgbox-border-color, #e5e5e5);
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -61,29 +99,30 @@
 
 .jsform-messagebox-button {
     padding: 8px 15px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--jsform-msgbox-secondary-border, #cccccc);
     border-radius: 4px;
-    background-color: #fff;
+    background-color: var(--jsform-msgbox-secondary-bg, #ffffff);
+    color: var(--jsform-msgbox-secondary-text, #495057);
     cursor: pointer;
     font-size: 14px;
     transition: background-color 0.2s, border-color 0.2s;
 }
 
 .jsform-messagebox-button:hover {
-    background-color: #f0f0f0;
-    border-color: #bbb;
+    background-color: var(--jsform-msgbox-secondary-hover-bg, #f0f0f0);
+    border-color: var(--jsform-msgbox-secondary-hover-border, #bbbbbb);
 }
 
 /* Botón primario (generalmente el primero) */
 .jsform-messagebox-button:first-child {
-    background-color: #007bff;
-    color: #fff;
-    border-color: #007bff;
+    background-color: var(--jsform-msgbox-primary, #007bff);
+    color: var(--jsform-msgbox-primary-text, #ffffff);
+    border-color: var(--jsform-msgbox-primary, #007bff);
 }
 
 .jsform-messagebox-button:first-child:hover {
-    background-color: #0056b3;
-    border-color: #0056b3;
+    background-color: var(--jsform-msgbox-primary-hover, #0056b3);
+    border-color: var(--jsform-msgbox-primary-hover, #0056b3);
 }
 
 /* ==========================================
@@ -110,7 +149,7 @@
     font-size: 20px;
     line-height: 32px;
     text-align: center;
-    color: #fff;
+    color: #ffffff;
 }
 
 .jsform-messagebox-icon.icon-info::before {
@@ -131,7 +170,7 @@
 .jsform-messagebox-icon.icon-error::before {
     content: '×';
     font-size: 24px;
-    background-color: #dc3545;
+    background-color: var(--jsform-msgbox-danger, #dc3545);
 }
 
 /* Ocultar el div del icono si no se especifica uno */
@@ -142,26 +181,43 @@
 /* ==========================================
    Botones con Clases Explícitas
    ========================================== */
-.jsform-messagebox-button.jsform-btn-primary {
-    background-color: #007bff;
-    color: #fff;
-    border-color: #007bff;
+.jsform-messagebox-button.jsform-btn-primary,
+.jsform-messagebox-button:first-child.jsform-btn-primary {
+    background-color: var(--jsform-msgbox-primary, #007bff);
+    color: var(--jsform-msgbox-primary-text, #ffffff);
+    border-color: var(--jsform-msgbox-primary, #007bff);
 }
 
-.jsform-messagebox-button.jsform-btn-primary:hover {
-    background-color: #0056b3;
-    border-color: #0056b3;
+.jsform-messagebox-button.jsform-btn-primary:hover,
+.jsform-messagebox-button:first-child.jsform-btn-primary:hover {
+    background-color: var(--jsform-msgbox-primary-hover, #0056b3);
+    border-color: var(--jsform-msgbox-primary-hover, #0056b3);
 }
 
-.jsform-messagebox-button.jsform-btn-secondary {
-    background-color: #fff;
-    color: #495057;
-    border-color: #ccc;
+.jsform-messagebox-button.jsform-btn-danger,
+.jsform-messagebox-button:first-child.jsform-btn-danger {
+    background-color: var(--jsform-msgbox-danger, #dc3545);
+    color: var(--jsform-msgbox-danger-text, #ffffff);
+    border-color: var(--jsform-msgbox-danger, #dc3545);
 }
 
-.jsform-messagebox-button.jsform-btn-secondary:hover {
-    background-color: #f0f0f0;
-    border-color: #bbb;
+.jsform-messagebox-button.jsform-btn-danger:hover,
+.jsform-messagebox-button:first-child.jsform-btn-danger:hover {
+    background-color: var(--jsform-msgbox-danger-hover, #b02a37);
+    border-color: var(--jsform-msgbox-danger-hover, #b02a37);
+}
+
+.jsform-messagebox-button.jsform-btn-secondary,
+.jsform-messagebox-button:first-child.jsform-btn-secondary {
+    background-color: var(--jsform-msgbox-secondary-bg, #ffffff);
+    color: var(--jsform-msgbox-secondary-text, #495057);
+    border-color: var(--jsform-msgbox-secondary-border, #cccccc);
+}
+
+.jsform-messagebox-button.jsform-btn-secondary:hover,
+.jsform-messagebox-button:first-child.jsform-btn-secondary:hover {
+    background-color: var(--jsform-msgbox-secondary-hover-bg, #f0f0f0);
+    border-color: var(--jsform-msgbox-secondary-hover-border, #bbbbbb);
 }
 
 /* ==========================================
@@ -187,7 +243,7 @@
 .jsform-prompt-label {
     margin: 0;
     font-size: 14px;
-    color: #333;
+    color: var(--jsform-msgbox-text-color, #212529);
     line-height: 1.4;
     flex-grow: 1;
 }
@@ -197,24 +253,24 @@
     box-sizing: border-box;
     padding: 9px 12px;
     font-size: 14px;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--jsform-msgbox-input-border, #ced4da);
     border-radius: 4px;
-    background-color: #fff;
-    color: #212529;
+    background-color: var(--jsform-msgbox-input-bg, #ffffff);
+    color: var(--jsform-msgbox-input-text, #212529);
     outline: none;
     transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
 .jsform-prompt-input:focus {
-    border-color: #80bdff;
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    border-color: var(--jsform-msgbox-input-focus-border, #80bdff);
+    box-shadow: 0 0 0 0.2rem var(--jsform-msgbox-input-focus-ring, rgba(0, 123, 255, 0.25));
 }
 
 .jsform-prompt-input.is-invalid {
-    border-color: #dc3545;
+    border-color: var(--jsform-msgbox-danger, #dc3545);
 }
 
 .jsform-prompt-input.is-invalid:focus {
-    border-color: #dc3545;
-    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    border-color: var(--jsform-msgbox-danger, #dc3545);
+    box-shadow: 0 0 0 0.2rem var(--jsform-msgbox-danger-ring, rgba(220, 53, 69, 0.25));
 }
