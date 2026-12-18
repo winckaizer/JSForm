@@ -169,6 +169,7 @@ Solicita entradas de texto al usuario de forma asíncrona, no bloqueante y con e
 const motivo = await MessageBox.prompt('Anular Factura', 'Ingrese el motivo de anulación:', '', {
     placeholder: 'Ej: Factura duplicada o error de monto',
     required: true,
+    danger: true,
     inputType: 'text' // 'text' | 'password' | 'email' | 'number'
 });
 
@@ -178,6 +179,27 @@ if (motivo !== null) {
     console.log('Operación cancelada por el usuario');
 }
 ```
+
+#### Opciones Avanzadas, i18n, Dark Mode y Seguridad XSS en `MessageBox`
+
+* **i18n nativo:** Resuelve automáticamente las claves `messagebox.ok`, `messagebox.cancel`, `messagebox.yes` y `messagebox.no` desde `JSForm.i18n` (manteniendo fallbacks si no hay diccionario).
+* **Opciones (`5.º parámetro` en `show` y en `prompt`):**
+  ```javascript
+  const res = await MessageBox.show(
+      'Eliminar registro',
+      'Esta acción no se puede deshacer.',
+      MessageBox.Buttons.YesNo,
+      MessageBox.Icon.Warning,
+      {
+          danger: true,             // Estilo destructivo (.jsform-btn-danger) en el botón principal
+          closeOnBackdrop: true,    // Permite cerrar haciendo clic fuera del diálogo
+          allowHtml: false,         // Por seguridad XSS usa textContent por defecto
+          labels: { yes: 'Eliminar', no: 'Volver' } // Override puntual de etiquetas
+      }
+  );
+  ```
+* **Accesibilidad:** Incluye `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, cierre con tecla `Escape` y arrastre seguro con `addEventListener`/`removeEventListener`.
+* **Light / Dark Mode:** Tematizable mediante variables CSS `--jsform-msgbox-*` (`--jsform-msgbox-bg`, `--jsform-msgbox-header-bg`, `--jsform-msgbox-text-color`, `--jsform-msgbox-primary`, `--jsform-msgbox-danger`, `--jsform-msgbox-input-bg`, etc.).
 
 ### DataGridView
 
@@ -255,6 +277,21 @@ El grid reacciona automáticamente a cambios de idioma (`i18n.setLanguage(...)` 
   }
 }
 ```
+
+#### Menú Contextual Flotante y Dark Mode en `DataGridView`
+
+Para menús de acciones por fila sin recortes por `overflow` (incluso con `height` fija y scroll interno), usa `grid.openContextMenu(anchorEl, items)` (monta un portal en `document.body` con *flip* vertical automático y cierre en `scroll`/`resize`/`Escape`):
+
+```javascript
+this.grid.openContextMenu(btnAcciones, [
+    { label: 'Ver detalle', icon: '👁️', onClick: () => this.verDetalle(row) },
+    { label: 'Descargar PDF', icon: '📄', onClick: () => this.descargarPdf(row) },
+    { divider: true },
+    { label: 'Anular', icon: '🗑️', danger: true, disabled: !row.canCancel, onClick: () => this.anular(row) }
+]);
+```
+
+Todos los estados (incluyendo `:hover` en encabezados ordenables, botones de paginación y el menú contextual) son 100% tematizables para Dark Mode mediante variables `--jsform-grid-*` (`--jsform-grid-bg`, `--jsform-grid-border-hover-color`, `--jsform-grid-row-hover-bg`, `--jsform-grid-menu-bg`, etc.).
 
 #### Estado de Carga y Animación de Spinner
 
@@ -468,6 +505,29 @@ Si en una petición específica deseas omitir el manejador global, simplemente p
 HttpClient.get('/ping', {
     skipGlobalError: true,
     error: (err) => console.log('Manejo silencioso')
+});
+```
+
+#### Promesas con `try/catch` (`rejectOnError`) e Interceptores `async` con Reintento
+
+Por defecto `HttpClient` retorna `null` ante errores para mantener compatibilidad con callbacks. Si prefieres manejar errores con `try/catch` o implementar refresco automático de JWT con reintento único ante HTTP `401`:
+
+```javascript
+// 1. Modo rejectOnError (por petición, en jsform.config.js o globalmente con HttpClient.setRejectOnError(true))
+try {
+    const data = await HttpClient.get('/bookings', { rejectOnError: true });
+} catch (err) {
+    console.error(err.status, err.data);
+}
+
+// 2. globalErrorHandler asíncrono con context.retry()
+HttpClient.setGlobalErrorHandler(async (err, status, data, ctx) => {
+    if (status === 401 && ctx.retryCount === 0) {
+        const newToken = await AuthService.refreshToken();
+        const retried = await ctx.retry({ headers: { Authorization: `Bearer ${newToken}` } });
+        return { handled: true, data: retried };
+    }
+    return false;
 });
 ```
 

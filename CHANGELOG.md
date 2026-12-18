@@ -5,6 +5,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [2.3.1] - 2026-12-18
+
+### 📖 Documentación en `README.md`
+* **Actualización de Guías de Componentes (v2.2 – v2.3):**
+  * Se documentaron en `README.md` las nuevas capacidades de `MessageBox` (i18n, opciones `danger`/`labels`/`allowHtml`/`closeOnBackdrop`, XSS safe, ARIA y variables `--jsform-msgbox-*`), `DataGridView` (`openContextMenu` y Dark Mode) y `HttpClient` (`rejectOnError` y `globalErrorHandler` asíncrono con `context.retry()`).
+
+---
+
 ## [2.3.0] - 2026-12-18
 
 ### 💬 Soporte i18n, Dark Mode, Seguridad XSS y Accesibilidad en `JSForm.MessageBox`
